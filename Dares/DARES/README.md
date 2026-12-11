@@ -98,6 +98,38 @@ The directory of dataset structure is shown as follows:
 CUDA_VISIBLE_DEVICES=0 python train_end_to_end.py --data_path <your_data_path> --log_dir <path_to_save_model (depth, pose, appearance flow, optical flow)>
 ```
 
+## Future-frame prediction conditioned on camera pose
+
+DARES now includes a compact pose-conditioned video predictor. It encodes the current RGB frame
+once, injects one 6-DoF current-to-future pose per requested step, and decodes the future RGB
+frames in parallel. The pose encoder and decoder are frozen from the AF-SfMLearner checkpoint.
+Complete windows are selected automatically from the EndoVis split, so samples near the end of a
+clip are skipped when a requested future frame is unavailable.
+
+Train three future steps with mixed precision on a 24 GB GPU:
+
+```shell
+CUDA_VISIBLE_DEVICES=0 python train_future_prediction.py \
+    --data_path /path/to/endovis_data \
+    --pose_checkpoint_dir af_sfmlearner_weights \
+    --future_steps 3 --height 256 --width 320 --batch_size 4 \
+    --output_dir ./future_prediction_runs/dares
+```
+
+Validate the best checkpoint and save predicted frames as `predictions.npy`:
+
+```shell
+CUDA_VISIBLE_DEVICES=0 python validate_future_prediction.py \
+    --checkpoint ./future_prediction_runs/dares/best.pt \
+    --data_path /path/to/endovis_data \
+    --pose_checkpoint_dir af_sfmlearner_weights \
+    --output_dir ./future_prediction_eval
+```
+
+To evaluate with externally supplied pose trajectories, pass a NumPy file shaped
+`(num_validation_windows, future_steps, 6)` through `--pose_file`. Pose values use the same
+axis-angle plus translation convention as DARES's pose decoder.
+
 ## 📊 Endovis evaluation
 
 To prepare the ground truth depth maps run:
@@ -147,3 +179,4 @@ If you have any questions, please feel free to contact mona.zeinoddin.22@ucl.ac.
 ## Acknowledgement
 
 Our code is based on the implementation of [AF-Sfm Learner](https://github.com/ShuweiShao/AF-SfMLearner). We thank AF-Sfm Learner's authors for their excellent work and repository.
+

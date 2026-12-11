@@ -5,3 +5,5 @@ from .pose_cnn import PoseCNN
 from .appearance_flow_decoder import TransformDecoder
 from .optical_flow_decoder import PositionDecoder
 from .dares import DARES
+from .future_predictor import PoseConditionedVideoPredictor
+
